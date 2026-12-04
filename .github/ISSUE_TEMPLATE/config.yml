@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: AIX language reference
+    url: https://github.com/arxlang/aix/blob/main/docs/index.md
+    about: Read the syntax, grammar, and examples.

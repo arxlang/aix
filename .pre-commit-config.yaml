@@ -1,0 +1,94 @@
+default_stages:
+  - pre-commit
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-json
+      - id: check-toml
+      - id: check-xml
+      - id: debug-statements
+      - id: check-builtin-literals
+      - id: check-case-conflict
+      - id: check-docstring-first
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: prettier --write --list-different --ignore-unknown
+        language: node
+        language_version: "24.22.1"
+        additional_dependencies: ["prettier@3.0.2"]
+        types:
+          - text
+
+      - id: ruff-format-aix
+        name: ruff-format-aix
+        entry: ruff format --config pyproject.toml
+        files: \.py$
+        language: system
+        pass_filenames: true
+        types:
+          - python
+
+      - id: ruff-check-aix
+        name: ruff-check-aix
+        entry: ruff check --config pyproject.toml
+        files: \.py$
+        language: system
+        pass_filenames: true
+        types:
+          - python
+
+      - id: ty-aix
+        name: ty-aix
+        entry: bash scripts/typecheck.sh src
+        files: \.py$
+        language: system
+        pass_filenames: false
+
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types_or:
+          - sh
+          - shell
+          - ash
+          - bash
+          - bats
+          - dash
+          - ksh
+
+      - id: bandit-aix
+        name: bandit-aix
+        entry: bandit
+        language: system
+        args: ["--configfile", "pyproject.toml", "-iii", "-lll"]
+        files: \.py$
+        pass_filenames: true
+        types:
+          - python
+
+      - id: vulture-aix
+        name: vulture-aix
+        entry: vulture --min-confidence 80
+        language: system
+        files: \.py$
+        description: Find unused AIX Python code.
+        pass_filenames: true
+        types:
+          - python
+
+      - id: mccabe-aix
+        name: mccabe-aix
+        entry: python -m mccabe --min 10
+        language: system
+        files: \.py$
+        pass_filenames: true
+        types:
+          - python
