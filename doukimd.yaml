@@ -1,0 +1,30 @@
+schema_version: 1
+site:
+  title: AIX
+  description: A symbolic-language experiment built on ASTx and IRx.
+  base_url: https://arxlang.github.io/aix
+project:
+  name: aix
+  version: 1.34.0
+docs_dir: docs
+output_dir: build/docs
+navigation:
+  navbar:
+    - title: AIX
+      path: index.md
+    - title: Syntax
+      path: syntax.md
+    - title: Grammar
+      path: grammar.md
+    - title: Examples
+      path: examples.md
+    - title: GitHub
+      url: https://github.com/arxlang/aix
+api:
+  generate_pages: true
+  sources:
+    - name: aix
+      language: python
+      root: src
+      modules:
+        - aix

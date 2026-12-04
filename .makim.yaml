@@ -1,0 +1,126 @@
+groups:
+  all:
+    tasks:
+      lint:
+        help: run all pre-commit hooks on all files
+        run: pre-commit run --all-files
+      typecheck:
+        hooks:
+          pre-run:
+            - task: aix.typecheck
+      ci:
+        hooks:
+          pre-run:
+            - task: aix.ci
+            - task: all.lint
+            - task: docs.build
+            - task: all.wheel-smoke
+      wheel-smoke:
+        help: test the installed wheel outside the source tree
+        hooks:
+          pre-run:
+            - task: aix.build
+        run: bash scripts/test-wheel.sh
+
+  aix:
+    tasks:
+      unittests:
+        help: run AIX Python unit tests
+        args:
+          path:
+            help: Specify the location of the tests
+            type: string
+            default: "tests/python"
+          params:
+            help: Specify parameters to be used for tests
+            type: string
+            default: >-
+              -vv --cov=aix --cov-fail-under=35
+              --cov-report=term-missing --no-cov-on-fail
+        run: pytest ${{ args.path }} ${{ args.params }}
+
+      test-compiled:
+        help: run parsed AIX language tests
+        env:
+          ARX_RUNTIME_TYPECHECK: "1"
+        run: python -m aix test tests/aix
+
+      check-syntax:
+        help: validate the AIX lexer syntax manifest
+        run: python -m json.tool src/aix/lexer/syntax.json
+
+      format:
+        help: format AIX Python files
+        run: pre-commit run ruff-format-aix --all-files
+
+      lint:
+        help: run AIX package lint hooks
+        run: |
+          pre-commit run ruff-check-aix --all-files
+          pre-commit run bandit-aix --all-files
+          pre-commit run vulture-aix --all-files
+          pre-commit run mccabe-aix --all-files
+
+      typecheck:
+        help: run AIX type checks
+        run: bash scripts/typecheck.sh src
+
+      build:
+        help: build the AIX package
+        run: poetry build --clean
+
+      ci:
+        help: run AIX package CI checks
+        hooks:
+          pre-run:
+            - task: aix.unittests
+            - task: aix.test-compiled
+            - task: aix.check-syntax
+            - task: aix.typecheck
+            - task: aix.lint
+            - task: aix.build
+
+  docs:
+    tasks:
+      check:
+        help: validate documentation without writing site output
+        run: doukimd check --config doukimd.yaml
+
+      build:
+        help: build documentation
+        run: doukimd build --config doukimd.yaml
+
+      preview:
+        help: build and serve documentation at http://localhost:8000
+        hooks:
+          pre-run:
+            - task: docs.build
+        run: python -m http.server --bind 127.0.0.1 --directory build/docs 8000
+
+  release:
+    vars:
+      app: |
+        npx --yes \
+          -p semantic-release \
+          -p conventional-changelog-conventionalcommits \
+          -p "@semantic-release/commit-analyzer" \
+          -p "@semantic-release/release-notes-generator" \
+          -p "@semantic-release/changelog" \
+          -p "@semantic-release/exec" \
+          -p "@semantic-release/github" \
+          -p "@semantic-release/git" \
+          -p "@google/semantic-release-replace-plugin" \
+          semantic-release
+
+    tasks:
+      ci:
+        help: run semantic release on CI
+        run: |
+          bash scripts/release-baseline.sh
+          ${{ vars.app }} --ci
+
+      dry-run:
+        help: run semantic release in dry-run mode
+        run: |
+          bash scripts/release-baseline.sh
+          ${{ vars.app }} --dry-run
